@@ -51,4 +51,12 @@ for client in (home / ".t3/runtime/versions").glob("*/client"):
         html = html.replace("</head>", tag + "</head>", 1)
     replace(client / "navajo.js", script)
     replace(client / "navajo.html", (public / "navajo.html").read_text())
-    replace(index, html)
+    # Match the accounts gateway's build check so existing tabs see this update.
+    stamp = r' data-build="[0-9a-f]{16}"'
+    if re.search(stamp, html):
+        normalized = re.sub(stamp, "", html, count=1)
+        build = hashlib.sha256(normalized.encode()).hexdigest()[:16]
+        replace(index, re.sub(stamp, f' data-build="{build}"', html, count=1))
+        replace(client / "aicoder-build.txt", build + "\n")
+    else:
+        replace(index, html)
