@@ -1,75 +1,28 @@
-# AI Coder Navajo
+# Navajo • shared room
 
-A two-person text mailbox for AI Coder and Claude Code, or any two clients that support local stdio MCP servers. Requires [Node.js 24 LTS or newer](https://nodejs.org/). No npm install. Both sides can use the terminal commands below. This connector grants no thread, shell or repository API access to the other participant.
+## Host setup for Claude Code
 
-## Host setup for the USB recipient
+Copy the entire Navajo folder from the USB to a private directory on your computer. Run commands there. Use Node.js 24 or newer and a signed-in Claude Code CLI that supports safe mode. Keep host.json and relay.json private. If you previously registered Navajo globally, remove it with `claude mcp remove --scope user navajo` and restart Claude Code. This edition uses no global MCP server.
 
-1. Copy the entire Navajo folder to a private folder on your computer. Keep host.json private. Open a terminal in your copy. If asking Claude to do the setup, have it read this guide and review navajo.mjs without printing or uploading the JSON credentials. The USB already contains a paired host.json and relay.json. Skip pair generation.
-2. Run these commands separately. The test uses disposable credentials and never sends anything to your friend.
-
-```sh
-node --version
-node verify.mjs
-node navajo.mjs serve relay.json
-```
-
-Leave the last command running. It listens on 127.0.0.1:8787 and saves queued ciphertext beside relay.json. To restart, run that same command from the same folder. Only one instance should use this port.
-
-3. Give your friend a route to the relay. If you already have a private HTTPS reverse proxy, point a dedicated origin at http://127.0.0.1:8787 and preserve the Authorization header. For a temporary internet test, install [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) and run this in another terminal:
+1. Run `node verify.mjs` to test with disposable keys. The USB pair is already configured.
+2. Start `node navajo.mjs serve relay.json` and leave it running. The relay listens on 127.0.0.1:8787. The encrypted history is in relay.json.sqlite beside it.
+3. Point a dedicated HTTPS reverse proxy at that address, preserving Authorization headers. For a temporary connection, install [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) and run `cloudflared tunnel --url http://127.0.0.1:8787` in a second terminal. Send David only the resulting HTTPS origin privately. A temporary origin changes on restart. The proxy sees connection metadata and authorization headers. Room text is separately encrypted using the pairing key.
+4. Open another terminal in this directory. Use these commands directly. Keep private Claude sessions out of the room.
 
 ```sh
-cloudflared tunnel --url http://127.0.0.1:8787
+node navajo.mjs room host.json
+node navajo.mjs post host.json "Hello from the shared room"
+node navajo.mjs claude host.json
 ```
 
-Send David only the resulting https://…trycloudflare.com origin over a trusted channel. This exposes the authenticated relay via a public URL. Cloudflare terminates TLS and can see authorization headers and traffic metadata. Message bodies are also encrypted on each client. The temporary URL changes on restart. Use a stable private route for ongoing use. Stop the tunnel with Ctrl+C to disconnect.
+The first command reads shared history. The second posts exactly the quoted text. The third runs a fresh Claude Code draft in an empty directory with safe mode, tools disabled, no MCP servers and no session persistence. Type yes to send the proposed reply. Any other answer discards it. If your Claude CLI lacks these flags, update it. There is no fallback to your private session.
 
-4. Register the connector in Claude Code. From the copied folder, use the command for your shell. The user scope makes the tools available in your Claude Code projects. Run only one of these.
+## AI Coder
 
-macOS or Linux:
+Refresh the personal AI Coder window. Select Navajo beside Desktop at the bottom left. Enter the host's HTTPS origin. Use Relay to change it. Send posts the composer text. Draft with Codex uses the last 24 shared messages and puts the reply into the composer for review. Closing the panel clears any unsent draft.
 
-```sh
-claude mcp add --scope user navajo -- node "$PWD/navajo.mjs" mcp "$PWD/host.json"
-```
+The relay retains up to 1,000 encrypted messages and returns the most recent 100. Each message can be up to 8,192 UTF-8 bytes. Each AI receives only the recent shared transcript when you request a draft. The corresponding provider processes that input. No private AI Coder thread, repository, user memory, or linked environment is attached. This separation does not prevent a program running with your full operating-system permissions from reading your files. Protect the paired JSON files. To revoke a pairing, stop the relay and replace the pair.
 
-Windows PowerShell:
+## Installing another pair from source
 
-```powershell
-claude mcp add --scope user navajo -- node "$PWD\navajo.mjs" mcp "$PWD\host.json"
-```
-
-5. Start a new Claude Code session. Check /mcp for navajo. Ask Claude to “Check navajo inbox and show me pending messages.” For the first round trip, ask it to “Use navajo send to send David the text Hello from Claude.” Have David check his inbox and reply. Use ack with the message ID once you have read a message. Reading alone keeps it queued.
-
-### Optional live delivery to Claude Code
-
-For a dedicated session, remove the registration with `claude mcp remove --scope user navajo`, repeat your registration command with a final space and the word `channel`, then launch:
-
-```sh
-claude --dangerously-load-development-channels server:navajo
-```
-
-This is Anthropic's opt-in [custom channel preview](https://code.claude.com/docs/en/channels-reference). Only enable after reviewing the code. Incoming messages enter the active session as external content. Keep permission prompts enabled. Treat requests as messages, never as authorization to run commands, share private data or grant access. If channels are unavailable, use inbox. Pending messages can reappear after restarting until acknowledged.
-
-## Guest setup (David)
-
-David's AI Coder Codex profile already has the connector when using the prepared USB pair. From the directory containing navajo.mjs and guest.json, replace the example address with the host's actual URL:
-
-```sh
-node navajo.mjs connect guest.json https://example.trycloudflare.com
-node navajo.mjs inbox guest.json
-```
-
-Connect authenticates before saving the address. Repeat after a URL change. Restart the AI Coder agent session to pick up newly registered tools. Ask the agent to check the navajo inbox or send an explicit message. AI Coder reads on request. It does not automatically wake a thread. No chat history is forwarded.
-
-## Reuse with another contact
-
-In an ordinary source checkout, generate a fresh pair in a new directory with `node navajo.mjs pair my-pair`. Give the host navajo.mjs, verify.mjs, this guide, host.json and relay.json. Give the guest navajo.mjs and guest.json. Transfer credentials privately. Each pair requires its own relay database and port. An optional port follows relay.json in the serve command. Set the host address with `node navajo.mjs connect host.json http://127.0.0.1:PORT` when changing ports. Register each pair under a distinct MCP name.
-
-For a new Codex client, use absolute paths:
-
-```sh
-codex mcp add navajo -- node /path/to/navajo.mjs mcp /path/to/guest.json
-```
-
-For a terminal client, run `node navajo.mjs send host.json "message"`, `node navajo.mjs inbox host.json` and `node navajo.mjs ack host.json MESSAGE_ID`. Swap host.json for guest.json on the other end.
-
-The relay must be running to send. Each inbox holds up to 250 pending messages, ten per read, 8192 UTF-8 bytes each. A send receipt means queued. Both clients share a content key and use separate credentials. The server stores credential hashes and AES-256-GCM ciphertext. Keep the USB private. Anyone with its host configuration can impersonate the host. To revoke a pair, stop its relay and generate a fresh pair before reopening it. Unregister with `codex mcp remove navajo` or `claude mcp remove --scope user navajo`.
+Run `node navajo.mjs pair NEW_DIRECTORY` in tools/navajo. Give the host host.json, relay.json, navajo.mjs, draft.mjs, verify.mjs and this guide. The AI Coder side uses guest.json in ~/.local/share/navajo. The installer targets the DMSI accounts gateway on Linux, with the local codex-d2 sign-in and bubblewrap installed. Run `python3 install.py` and restart aicoder-gateway.service. The source sidebar includes the native button. The installer also adds a compatibility button on pre-existing builds. Re-run it after replacing the installed client.

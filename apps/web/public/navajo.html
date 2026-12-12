@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"
+    />
+    <title>Navajo</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #131a1c;
+        color: #ecf4f2;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        color-scheme: dark;
+      }
+      header,
+      footer,
+      section {
+        padding: 18px 24px;
+      }
+      header,
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      header {
+        border-bottom: 1px solid #303b3e;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 19px;
+        letter-spacing: -0.5px;
+      }
+      h2 {
+        font-size: 21px;
+        margin-bottom: 7px;
+      }
+      small,
+      p,
+      label,
+      time {
+        font-size: 13px;
+        color: #a5b8ba;
+      }
+      small {
+        display: block;
+      }
+      button,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+        border-radius: 10px;
+      }
+      button {
+        border: 1px solid #405255;
+        background: #202b2e;
+        padding: 8px 14px;
+        font-size: 14px;
+        cursor: pointer;
+        font-weight: 550;
+      }
+      button:hover {
+        background: #324447;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button.primary {
+        background: #95e6cc;
+        color: #10362e;
+        border-color: transparent;
+      }
+      #close {
+        font-size: 23px;
+        background: none;
+        border: 0;
+        padding: 2px 7px;
+      }
+      #gear {
+        margin-left: auto;
+      }
+      main {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        padding: 22px;
+        scrollbar-width: thin;
+      }
+      #setup,
+      #empty {
+        max-width: 480px;
+        margin: clamp(10px, 12vh, 110px) auto 0;
+      }
+      input,
+      textarea {
+        width: 100%;
+        border: 1px solid #415153;
+        padding: 12px;
+        background: #1a2427;
+        outline-color: #95e6cc;
+      }
+      input {
+        margin: 6px 0 14px;
+      }
+      label {
+        display: block;
+        margin-top: 20px;
+      }
+      footer {
+        border-top: 1px solid #303b3e;
+      }
+      textarea {
+        resize: vertical;
+        min-height: 64px;
+        max-height: 30vh;
+      }
+      footer .row {
+        margin-top: 8px;
+        justify-content: space-between;
+      }
+      #notice {
+        color: #ffbd92;
+        padding: 0 22px 8px;
+        overflow-wrap: anywhere;
+      }
+      article {
+        margin: 0 0 16px;
+        width: fit-content;
+        max-width: 85%;
+      }
+      article div {
+        background: #273235;
+        border-radius: 4px 15px 15px;
+        padding: 10px 14px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .mine {
+        margin-left: auto;
+      }
+      .mine div {
+        background: #184a41;
+        border-radius: 15px 4px 15px 15px;
+      }
+      .mine small {
+        text-align: right;
+      }
+      article small {
+        margin-bottom: 4px;
+      }
+      #logo {
+        width: 36px;
+        color: #95e6cc;
+      }
+      @media (max-width: 500px) {
+        header,
+        footer,
+        section,
+        main {
+          padding: 12px;
+        }
+        header {
+          gap: 5px;
+        }
+        button {
+          padding: 7px 10px;
+        }
+        #logo {
+          width: 26px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <svg
+        id="logo"
+        viewBox="0 0 32 32"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.3"
+        stroke-linejoin="round"
+      >
+        <path d="M4 26V6l17 20V6M11 26V6l17 20V6" />
+      </svg>
+      <div>
+        <h1>Navajo</h1>
+        <small id="status">Shared room</small>
+      </div>
+      <button id="gear" hidden>Relay</button><button id="close" aria-label="Close Navajo">×</button>
+    </header>
+    <main>
+      <section id="setup" hidden>
+        <h2>Connect to your shared room</h2>
+        <p>
+          Use the HTTPS address from your paired host. Only messages sent in this room are shared.
+        </p>
+        <label for="url">Relay address</label
+        ><input id="url" type="url" placeholder="https://…" autocomplete="off" spellcheck="false" />
+        <div class="row">
+          <button class="primary" id="connect">Connect</button
+          ><button id="cancel" hidden>Cancel</button>
+        </div>
+      </section>
+      <section id="empty" hidden>
+        <h2>Start the conversation</h2>
+        <p>
+          Send a message here to share it with your friend. AI drafts use this room’s recent
+          messages only.
+        </p>
+      </section>
+      <div id="messages" role="log" aria-label="Shared messages"></div>
+    </main>
+    <p id="notice" role="alert"></p>
+    <footer hidden>
+      <textarea
+        rows="2"
+        maxlength="8192"
+        aria-label="Room message"
+        placeholder="Message your friend…"
+        autocomplete="off"
+        spellcheck="false"
+      ></textarea>
+      <div class="row">
+        <button id="draft" title="Draft from the last 24 shared messages">Draft with Codex</button
+        ><button id="send" class="primary">Send</button>
+      </div>
+    </footer>
+    <script>
+      const el = (id) => document.getElementById(id);
+      const editor = document.querySelector("textarea");
+      const main = document.querySelector("main");
+      const footer = document.querySelector("footer");
+      let port,
+        url = "",
+        last = "",
+        busy = false,
+        polling = false,
+        seq = 0;
+      const waiting = new Map();
+      function request(action, extra = {}) {
+        return new Promise((resolve, reject) => {
+          const id = ++seq;
+          waiting.set(id, (r) => (r.error ? reject(Error(r.error)) : resolve(r)));
+          port.postMessage({ action, id, url, ...extra });
+        });
+      }
+      function controls() {
+        editor.disabled = busy;
+        el("send").disabled = busy || !editor.value.trim();
+        el("draft").disabled = busy || !!editor.value || !last;
+        el("gear").disabled = busy;
+        el("connect").disabled = busy;
+        el("cancel").disabled = busy;
+      }
+      function setup(show) {
+        el("setup").hidden = !show;
+        el("gear").hidden = show;
+        el("cancel").hidden = !url;
+        el("url").value = url;
+        footer.hidden = show;
+        el("messages").hidden = show;
+        el("empty").hidden = show || !!last;
+        if (show) el("url").focus();
+        else editor.focus();
+        controls();
+      }
+      function render(rows) {
+        const newest = rows.at(-1)?.id ?? "";
+        el("empty").hidden = !!newest;
+        if (newest === last) return;
+        const scroll = !last || main.scrollHeight - main.scrollTop - main.clientHeight < 80;
+        last = newest;
+        el("messages").replaceChildren(
+          ...rows.map((row) => {
+            const item = document.createElement("article");
+            const mine = row.from === "guest";
+            if (mine) item.className = "mine";
+            const meta = document.createElement("small");
+            meta.textContent =
+              (mine ? "You" : "Friend") + " · " + new Date(row.created).toLocaleString();
+            const body = document.createElement("div");
+            body.textContent = row.text;
+            item.append(meta, body);
+            return item;
+          }),
+        );
+        if (scroll) main.scrollTop = main.scrollHeight;
+        controls();
+      }
+      async function refresh() {
+        if (polling || !url || !el("setup").hidden) return;
+        polling = true;
+        const current = url;
+        try {
+          const { rows } = await request("history");
+          if (current !== url || !el("setup").hidden) return;
+          render(rows);
+          el("status").textContent = "Connected · Encrypted";
+        } catch {
+          if (current === url) el("status").textContent = "Offline · Retrying";
+        } finally {
+          polling = false;
+        }
+      }
+      async function run(task) {
+        if (busy) return;
+        busy = true;
+        controls();
+        el("notice").textContent = "";
+        try {
+          await task();
+        } catch (e) {
+          el("notice").textContent = e.message;
+        } finally {
+          busy = false;
+          controls();
+          if (!footer.hidden) editor.focus();
+        }
+      }
+      el("close").onclick = () => port.postMessage({ action: "close" });
+      el("gear").onclick = () => setup(true);
+      el("cancel").onclick = () => {
+        setup(false);
+        refresh();
+      };
+      el("connect").onclick = () =>
+        run(async () => {
+          const response = await request("connect", { url: el("url").value.trim() });
+          url = response.url;
+          last = "";
+          el("messages").replaceChildren();
+          setup(false);
+          await refresh();
+        });
+      editor.oninput = controls;
+      el("send").onclick = () =>
+        run(async () => {
+          await request("send", { text: editor.value });
+          editor.value = "";
+          await refresh();
+          main.scrollTop = main.scrollHeight;
+        });
+      el("draft").onclick = () =>
+        run(async () => {
+          el("draft").textContent = "Drafting…";
+          try {
+            editor.value = (await request("draft")).text;
+          } finally {
+            el("draft").textContent = "Draft with Codex";
+          }
+        });
+      document.onkeydown = (e) => {
+        if (e.key === "Escape") el("close").click();
+        if (e.key === "Enter" && e.target === editor && !e.shiftKey && !e.isComposing) {
+          e.preventDefault();
+          el("send").click();
+        }
+        if (e.key === "Enter" && e.target === el("url")) el("connect").click();
+      };
+      window.addEventListener("message", async (event) => {
+        if (event.source !== parent || event.data !== "navajo" || !event.ports[0] || port) return;
+        port = event.ports[0];
+        port.onmessage = ({ data }) => {
+          waiting.get(data.id)?.(data.result);
+          waiting.delete(data.id);
+        };
+        await run(async () => {
+          url = (await request("status")).url;
+          setup(!url);
+          await refresh();
+        });
+        setInterval(refresh, 4000);
+      });
+    </script>
+  </body>
+</html>

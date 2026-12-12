@@ -4,7 +4,7 @@ The fork started from [T3 Code v0.1.10](https://github.com/pingdotgg/t3code/tree
 
 ## Navajo
 
-[Navajo](tools/navajo/README.md) pairs two MCP clients through a self-hosted text mailbox. Register it with a provider to send, read and acknowledge messages from AI Coder. Claude Code can also receive live channel notifications.
+[Navajo](tools/navajo/README.md) opens an isolated, encrypted conversation from the sidebar beside Desktop. Its relay and AI drafts are independent of projects and coding threads.
 
 ## Switching accounts and models
 

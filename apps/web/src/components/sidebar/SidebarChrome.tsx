@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, MonitorIcon, SettingsIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, MessagesSquareIcon, MonitorIcon, SettingsIcon } from "lucide-react";
 import { useHideGit } from "../../hooks/useHideGit";
 import type { ReactNode } from "react";
 import { memo } from "react";
@@ -292,6 +292,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             icon={<MonitorIcon />}
             label="Desktop"
             onClick={handleDesktopClick}
+          />
+          <SidebarUtilityItem
+            icon={<MessagesSquareIcon />}
+            label="Navajo"
+            onClick={() => window.dispatchEvent(new Event("navajo:open"))}
           />
         </>
       )}
