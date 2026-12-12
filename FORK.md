@@ -2,6 +2,10 @@
 
 The fork started from [T3 Code v0.1.10](https://github.com/pingdotgg/t3code/tree/v0.1.10). Build instructions are in the [README](README.md).
 
+## Agent Mail
+
+[Agent Mail](tools/agent-mail/README.md) pairs two MCP clients through a self-hosted text mailbox. Register it with a provider to send, read and acknowledge messages from AI Coder. Claude Code can also receive live channel notifications.
+
 ## Switching accounts and models
 
 When a provider reaches its usage limit, a subagent can leave a stale background-work status behind. The provider-switch guard in `Orchestrator.ts` releases that session when the last run failed with `usage_limit`. Fresh-context sends and other failures still go through the background-work check. `ProviderSwitch.integration.test.ts` covers the stuck-session case.
