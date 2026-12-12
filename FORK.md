@@ -2,9 +2,9 @@
 
 The fork started from [T3 Code v0.1.10](https://github.com/pingdotgg/t3code/tree/v0.1.10). Build instructions are in the [README](README.md).
 
-## Agent Mail
+## Navajo
 
-[Agent Mail](tools/agent-mail/README.md) pairs two MCP clients through a self-hosted text mailbox. Register it with a provider to send, read and acknowledge messages from AI Coder. Claude Code can also receive live channel notifications.
+[Navajo](tools/navajo/README.md) pairs two MCP clients through a self-hosted text mailbox. Register it with a provider to send, read and acknowledge messages from AI Coder. Claude Code can also receive live channel notifications.
 
 ## Switching accounts and models
 

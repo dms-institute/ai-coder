@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 import { once } from "node:events";
 import assert from "node:assert/strict";
 
-const script = fileURLToPath(new URL("mail.mjs", import.meta.url));
-const dir = mkdtempSync(join(tmpdir(), "agent-mail-"));
+const script = fileURLToPath(new URL("navajo.mjs", import.meta.url));
+const dir = mkdtempSync(join(tmpdir(), "navajo-"));
 const pair = join(dir, "pair");
 const host = join(pair, "host.json");
 const guest = join(pair, "guest.json");
