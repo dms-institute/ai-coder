@@ -1,6 +1,7 @@
 """Install the room into the AI Coder accounts gateway and its existing client."""
 from pathlib import Path
 import hashlib
+import json
 import re
 import shutil
 import subprocess
@@ -43,7 +44,10 @@ for client in (home / ".t3/runtime/versions").glob("*/client"):
     if not index.exists():
         continue
     html = index.read_text()
-    script = (public / "navajo.js").read_text()
+    template = (public / "navajo.html").read_text()
+    script = (public / "navajo.js").read_text().replace(
+        "let template = null;", "let template = " + json.dumps(template) + ";", 1
+    )
     if 'src="/navajo.js"' not in html:
         script += "\n" + (source / "installed-sidebar.js").read_text()
         tag = '<script defer src="/navajo.js?v=' + hashlib.sha256(script.encode()).hexdigest()[:16] + '"></script>'

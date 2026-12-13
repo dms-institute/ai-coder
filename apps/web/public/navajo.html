@@ -187,6 +187,24 @@
           width: 26px;
         }
       }
+
+      body {background:var(--background,#18181b);color:var(--foreground,#eee);font:14px/1.55 ui-sans-serif,system-ui}
+      header,footer,main {padding:14px 16px;border-color:var(--border,#333338)}
+      header {background:linear-gradient(110deg,#668aff10,transparent)}
+      h1 {font-size:15px;letter-spacing:-.3px}
+      #logo {color:var(--primary,#94afff);width:25px}
+      small,p,label,article small {color:var(--muted-foreground,#a1a1aa);font-size:12px}
+      button,input,textarea,article div {background:var(--muted,#26262b);border-color:var(--border,#39393f);outline-color:var(--primary,#94afff)}
+      button {font-size:13px;padding:7px 11px;border-radius:8px}
+      button:hover {background:color-mix(in srgb,currentColor 10%,var(--muted,#26262b))}
+      button.primary {background:var(--primary,#eee);color:var(--primary-foreground,#18181b)}
+      .mine div {background:color-mix(in srgb,#668aff 16%,var(--muted,#26262b));border:1px solid #668aff24}
+      article div {padding:9px 13px}
+      article small {margin:0 4px 5px;font-size:11px}
+      footer {margin:0 12px 14px;padding:10px;border:1px solid var(--border,#39393f);border-radius:16px;background:var(--muted,#26262b)}
+      footer:focus-within {border-color:#809bde}
+      textarea {border:0;background:transparent;outline:none;padding:5px;resize:none}
+      #draft {border:none}
     </style>
   </head>
   <body>
@@ -240,7 +258,7 @@
         spellcheck="false"
       ></textarea>
       <div class="row">
-        <button id="draft" title="Draft from the last 24 shared messages">Draft with Codex</button
+        <button id="draft" title="Draft from the last 24 shared messages">✧ Draft with Codex</button
         ><button id="send" class="primary">Send</button>
       </div>
     </footer>
@@ -365,7 +383,7 @@
           try {
             editor.value = (await request("draft")).text;
           } finally {
-            el("draft").textContent = "Draft with Codex";
+            el("draft").textContent = "✧ Draft with Codex";
           }
         });
       document.onkeydown = (e) => {
@@ -386,10 +404,15 @@
         await run(async () => {
           url = (await request("status")).url;
           setup(!url);
-          await refresh();
+          if (url) {
+            el("status").textContent = "Connecting…";
+            el("empty").hidden = true;
+            void refresh();
+          }
         });
         setInterval(refresh, 4000);
       });
+      parent.postMessage("navajo:ready", "*");
     </script>
   </body>
 </html>
