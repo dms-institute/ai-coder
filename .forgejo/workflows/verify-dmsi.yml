@@ -1,0 +1,36 @@
+name: DMSI verification
+on:
+  push:
+    branches: [main, production, ai/forgejo-ci-bootstrap]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: dmsi-isolated
+    timeout-minutes: 45
+    steps:
+      - name: Fetch exact Forgejo revision
+        shell: bash
+        env:
+          REV: ${{ github.sha }}
+          READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q
+          git remote add origin https://git.dmsinstitute.org/DMSI/ai-coder.git
+          auth=$(printf 'x-access-token:%s' "$READ_TOKEN" | base64 -w0)
+          git -c http.extraHeader="Authorization: Basic $auth" fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main "$REV"
+          git checkout --detach "$REV"
+          test "$(git rev-parse HEAD)" = "$REV"
+      - name: Verify ai-coder
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          corepack pnpm install --frozen-lockfile
+          corepack pnpm typecheck
+          corepack pnpm test
+          corepack pnpm build
