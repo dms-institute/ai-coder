@@ -285,6 +285,8 @@ export function handoffCoverage(input: {
   return [
     `Provider context handoff. Thread: ${input.threadId}. Covered app runs: ${input.coveredRunOrdinals.from}-${input.coveredRunOrdinals.to}.`,
     `Source item range: ${input.items.at(0)?.id ?? "none"} through ${input.items.at(-1)?.id ?? "none"}.`,
-    `Recover an omitted item only when the request needs it, with t3_thread_read({threadId:"${input.threadId}",view:"activity",itemId:"<omitted item ID>",maxCharsPerItem:4000}); continue long text with textOffset=nextTextOffset until null. Items included below need no read. Run/item IDs identify historical activity; no foreign tool calls are replayed.`,
+    // Agents (notably Codex) read every listed omitted item before starting when told how to
+    // recover them, which floods the chat with old messages, so the note discourages reading.
+    `Do not read omitted items up front; start on the request right away. Only if a later step truly needs one exact older detail, fetch that single item with t3_thread_read({threadId:"${input.threadId}",view:"activity",itemId:"<omitted item ID>",maxCharsPerItem:4000}); continue long text with textOffset=nextTextOffset until null. Never page through old items one by one. Items included below need no read. Run/item IDs identify historical activity; no foreign tool calls are replayed.`,
   ].join("\n");
 }

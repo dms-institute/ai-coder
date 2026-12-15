@@ -1,0 +1,18 @@
+[Unit]
+Description=AI Coder: finish-up prompt after a steered run (Work space)
+After=aicoder-work.service
+
+[Service]
+Type=simple
+Environment=AICODER_T3_HOME=%h/.t3-work
+Environment=AICODER_STATE=%h/.t3/aicoder-users/steer-followup-work.json
+Environment=AICODER_CONTROL_PORT=0
+ExecStart=/usr/bin/python3 -I %h/.t3/aicoder-users/steer-followup.py
+Restart=always
+RestartSec=10
+MemoryMax=100M
+StandardOutput=append:%h/.t3/aicoder-users/steer-followup-work.log
+StandardError=append:%h/.t3/aicoder-users/steer-followup-work.log
+
+[Install]
+WantedBy=default.target

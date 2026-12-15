@@ -1,0 +1,10 @@
+[Unit]
+Description=AI Coder local subscription usage bridge
+
+[Service]
+ExecStart=/usr/bin/node %h/.t3/aicoder-users/usage-bridge.mjs
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

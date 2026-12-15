@@ -325,12 +325,13 @@ const makeSweep = Effect.gen(function* () {
     const readVersion = yield* due.version;
     const preferences = yield* settings.getSettings;
     const fallbackOrder = preferences.usageLimitFallbackOrder;
-    const switchEnabled = preferences.switchLimitedThreadAccounts || fallbackOrder.length > 0;
+    // Only chats tagged Auto-continue switch accounts or auto-resume; the per-chat tag replaces the
+    // global switch, so candidates are always loaded with switching considered.
     const candidates = yield* projections.getLimitRecoveryCandidates({
       now,
       autoResume: preferences.autoResumeLimitedThreads,
       snooze: preferences.snoozeLimitedThreads,
-      switchAccounts: switchEnabled,
+      switchAccounts: true,
     });
     for (const [instanceId, untilMs] of limitedInstances) {
       if (untilMs <= nowMs) limitedInstances.delete(instanceId);
@@ -345,11 +346,13 @@ const makeSweep = Effect.gen(function* () {
         limitedInstances.set(thread.providerInstanceId, untilMs);
       }
     }
-    const providers = switchEnabled ? yield* providerRegistry.getProviders : [];
+    const providers = candidates.some((thread) => thread.autoContinue)
+      ? yield* providerRegistry.getProviders
+      : [];
     let acted = false;
     for (const thread of candidates) {
       const switchKey = `${thread.id}:${thread.latestRunId}`;
-      const switchCommand = switchEnabled
+      const switchCommand = thread.autoContinue
         ? accountSwitchCommand(thread, providers, limitedInstances, nowMs, fallbackOrder)
         : null;
       if (switchCommand !== null && !attemptedSwitches.has(switchKey)) {
@@ -368,11 +371,19 @@ const makeSweep = Effect.gen(function* () {
       }
       const command = limitRecoveryCommand(
         thread,
-        preferences.autoResumeLimitedThreads,
+        thread.autoContinue === true && preferences.autoResumeLimitedThreads,
         nowMs,
         preferences.snoozeLimitedThreads,
       );
       if (command === null) continue;
+      // An armed resume on a chat that has since left auto-continue is not sent.
+      if (
+        thread.autoContinue !== true &&
+        thread.limitRecovery?.requestId?.startsWith("limit-arm:") &&
+        command.type === "message.dispatch"
+      ) {
+        continue;
+      }
       acted = true;
       yield* Effect.gen(function* () {
         if (command.type === "thread.metadata.update" && command.limitRecovery != null) {

@@ -32,7 +32,7 @@ You can also set an explicit fallback order in the same settings. A nonempty lis
 
 Choose **FEL replies → Required** in the thread menu. Set the world model folder and the folder containing `fel_response.py` under **Settings → Threads**. The app holds the reply until the checker finishes. If a reply fails, the app shows the errors and quotes the original, then asks the agent to fix it. See `felResponse.test.ts` and `FelRetryWorker.test.ts`.
 
-Set a goal with `/goal <objective>`. After a run completes normally, the app asks the agent to check its work against the objective. A line reading `GOAL DONE` ends the goal. Checks stop after ten attempts. Use `/goal pause`, `/goal resume`, or `/goal clear` to manage the goal. Set it again after a server restart. See `GoalCheckWorker.test.ts`.
+Set a goal with `/goal <objective>`. After a run completes normally, the app asks the agent to check its work against the objective. A line reading `GOAL DONE` ends the goal. There is no limit on checks. Use `/goal pause`, `/goal resume`, or `/goal clear` to manage the goal. Set it again after a server restart. See `GoalCheckWorker.test.ts`.
 
 ## Terminal access
 

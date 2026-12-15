@@ -1,0 +1,17 @@
+[Unit]
+Description=AI Coder: Cloudflare tunnel connector (aicoder.dmsinstitute.org, same tunnel as dms_delta-tunnel-1)
+After=network-online.target aicoder-gateway.service
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.t3/aicoder-users/tunnel.env
+# The tunnel's routes point at host.docker.internal (it used to run in Docker). Give cloudflared a
+# private hosts file mapping that name to this PC, without touching /etc/hosts or needing sudo.
+ExecStart=/usr/bin/unshare --user --map-root-user --mount /bin/sh -c 'mount --bind %h/.t3/aicoder-users/tunnel-hosts /etc/hosts && exec %h/.t3/tools/cloudflared/2026.10.4/linux-x64/cloudflared tunnel --no-autoupdate run'
+Restart=always
+RestartSec=5
+StandardOutput=append:%h/.t3/aicoder-users/tunnel.log
+StandardError=append:%h/.t3/aicoder-users/tunnel.log
+
+[Install]
+WantedBy=default.target

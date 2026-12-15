@@ -1,0 +1,13 @@
+[Unit]
+Description=AI Coder accounts gateway
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/node %h/.t3/aicoder-users/gateway.mjs
+Restart=always
+RestartSec=3
+StandardOutput=append:%h/.t3/aicoder-users/gateway.log
+StandardError=append:%h/.t3/aicoder-users/gateway.log
+
+[Install]
+WantedBy=default.target

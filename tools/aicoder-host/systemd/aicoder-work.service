@@ -1,0 +1,11 @@
+[Unit]
+Description=AI Coder Work space (separate database, started on demand)
+
+[Service]
+Type=simple
+Environment=T3CODE_HOME=%h/.t3-work
+ExecStart=%h/.t3/aicoder-users/work-server.sh
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:%h/.t3-work/server.log
+StandardError=append:%h/.t3-work/server.log

@@ -181,6 +181,12 @@ export type ProjectionRecoveryKind =
   | "subagent-results"
   | "delegated-completions";
 
+/** Thread tag that opts a chat into automatic continuation and account switching. */
+export const AUTO_CONTINUE_TAG = "Auto-continue";
+
+/** Failure classes that let an auto-continue chat move to another account. */
+const RECOVERABLE_FAILURE_CLASSES = new Set(["usage_limit", "provider_error"]);
+
 /** How long a usage limit with no reset time stays eligible to move to another account. */
 export const LIMIT_ACCOUNT_SWITCH_WINDOW_MS = 60 * 60 * 1000;
 
@@ -200,7 +206,10 @@ export type ProjectionLimitRecoveryCandidate = Pick<
   | "updatedAt"
   | "limitRecovery"
   | "snoozedUntil"
->;
+> & {
+  /** The chat has the {@link AUTO_CONTINUE_TAG} tag. Only these chats switch accounts or resume. */
+  readonly autoContinue?: boolean;
+};
 
 export type ProjectionThreadPullRequests = Pick<
   OrchestrationV2AppThread,
@@ -4692,11 +4701,11 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
             AND t.thread_id IN (
               SELECT failure.thread_id FROM orchestration_v2_projection_turn_items failure
               WHERE failure.type = 'error' AND failure.status = 'failed'
-                AND json_extract(failure.payload_json, '$.failure.class') = 'usage_limit'
+                AND json_extract(failure.payload_json, '$.failure.class') IN ('usage_limit', 'provider_error')
             )
             AND t.archived_at IS NULL
             AND json_extract(t.payload_json, '$.settledOverride') IS NOT 'settled'
-            AND json_extract(item.payload_json, '$.failure.class') = 'usage_limit'
+            AND json_extract(item.payload_json, '$.failure.class') IN ('usage_limit', 'provider_error')
             AND (
               (
                 json_extract(item.payload_json, '$.failure.resetAt') IS NOT NULL
@@ -4763,11 +4772,13 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
             item.type === "error" ? item.failure : null,
             row.last_error,
           );
-          if (summary.lastErrorClass !== "usage_limit") continue;
+          if (!RECOVERABLE_FAILURE_CLASSES.has(summary.lastErrorClass ?? "")) continue;
           candidates.push({
             id: thread.id,
+            autoContinue: thread.tags?.includes(AUTO_CONTINUE_TAG) ?? false,
             status: "failed",
-            lastErrorClass: summary.lastErrorClass,
+            // Account errors (provider_error) are recovered like usage limits.
+            lastErrorClass: "usage_limit",
             usageLimitResetAt: summary.usageLimitResetAt,
             latestRunId: RunId.make(row.run_id),
             providerInstanceId: thread.providerInstanceId,

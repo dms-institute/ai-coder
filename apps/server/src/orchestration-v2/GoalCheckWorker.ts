@@ -5,9 +5,9 @@
  * thread finishes normally (the agent thinks it is done), it sends "Are you sure the previously
  * stated /goal is done?" with the objective. The agent keeps working, or confirms by writing
  * GOAL DONE on its own line in reply to a check, which ends the goal. `/goal clear` ends it too,
- * `/goal pause` and `/goal resume` stop and restart the checks, and after MAX_GOAL_CHECKS checks it
- * gives up so a stuck agent cannot loop forever. Runs that fail or that the user stops are not
- * checked.
+ * `/goal pause` and `/goal resume` stop and restart the checks. There is no check limit: the goal
+ * stays until GOAL DONE, `/goal clear`, or a server restart. Runs that fail or that the user stops
+ * are not checked.
  */
 import {
   CommandId,
@@ -25,7 +25,6 @@ import { forkParked } from "../serverActivation.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
 
-export const MAX_GOAL_CHECKS = 10;
 export const GOAL_CHECK_PREFIX = "goal-check:";
 const DONE_MARKER = /(?:^|\n)[\s*_`>#-]*GOAL DONE[\s*_`.!]*(?:\n|$)/u;
 
@@ -61,7 +60,7 @@ export function checkText(objective: string, attempt: number): string {
     "Check your work against every part of the goal: run it, test it, and look for anything missing, broken or skipped.",
     "If anything is left, keep working on it now.",
     'Only if the goal is truly finished and verified, reply with a short summary and the line "GOAL DONE" on its own.',
-    `(Check ${attempt} of ${MAX_GOAL_CHECKS}.)`,
+    `(Check ${attempt}.)`,
   ].join("\n");
 }
 
@@ -124,10 +123,6 @@ export function observe(state: GoalCheckState, event: OrchestrationV2DomainEvent
   const goal = state.goals.get(run.threadId);
   if (goal === undefined || goal.paused || run.status !== "completed") return null;
   if (goal.awaitingAnswer && DONE_MARKER.test(reply)) {
-    state.goals.delete(run.threadId);
-    return null;
-  }
-  if (goal.checks >= MAX_GOAL_CHECKS) {
     state.goals.delete(run.threadId);
     return null;
   }

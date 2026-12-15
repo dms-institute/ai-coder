@@ -1,0 +1,15 @@
+[Unit]
+Description=AI Coder: keep auto-continue chats going after each turn
+After=t3code.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I %h/.t3/aicoder-users/auto-continue.py
+Restart=always
+RestartSec=10
+MemoryMax=100M
+StandardOutput=append:%h/.t3/aicoder-users/auto-continue.log
+StandardError=append:%h/.t3/aicoder-users/auto-continue.log
+
+[Install]
+WantedBy=default.target

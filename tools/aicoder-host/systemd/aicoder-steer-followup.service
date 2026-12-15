@@ -1,0 +1,15 @@
+[Unit]
+Description=AI Coder: finish-up prompt after a steered run
+After=t3code.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I %h/.t3/aicoder-users/steer-followup.py
+Restart=always
+RestartSec=10
+MemoryMax=100M
+StandardOutput=append:%h/.t3/aicoder-users/steer-followup.log
+StandardError=append:%h/.t3/aicoder-users/steer-followup.log
+
+[Install]
+WantedBy=default.target

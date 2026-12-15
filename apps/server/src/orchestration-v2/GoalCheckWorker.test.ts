@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import type { OrchestrationV2DomainEvent } from "@t3tools/contracts";
 
-import { MAX_GOAL_CHECKS, makeState, observe } from "./GoalCheckWorker.ts";
+import { makeState, observe } from "./GoalCheckWorker.ts";
 
 const message = (fields: { id: string; role: string; text: string; runId?: string | null }) =>
   ({
@@ -34,7 +34,7 @@ it("asks whether the goal is done each time a run finishes, until the agent conf
   assert.isNull(observe(state, run("r4", "completed")));
 });
 
-it("skips stopped runs, honors pause, resume and clear, and gives up after the limit", () => {
+it("skips stopped runs, honors pause, resume and clear, and keeps checking without a limit", () => {
   const state = makeState();
   assert.isNull(observe(state, run("r0", "completed")));
   observe(state, message({ id: "u1", role: "user", text: "/goal fix tests" }));
@@ -42,10 +42,9 @@ it("skips stopped runs, honors pause, resume and clear, and gives up after the l
   observe(state, message({ id: "u2", role: "user", text: "/goal pause" }));
   assert.isNull(observe(state, run("r2", "completed")));
   observe(state, message({ id: "u3", role: "user", text: "/goal resume" }));
-  for (let n = 1; n <= MAX_GOAL_CHECKS; n++) {
+  for (let n = 1; n <= 60; n++) {
     assert.isNotNull(observe(state, run(`s${n}`, "completed")));
   }
-  assert.isNull(observe(state, run("s99", "completed")));
 
   observe(state, message({ id: "u4", role: "user", text: "/goal new thing" }));
   assert.isNotNull(observe(state, run("x1", "completed")));

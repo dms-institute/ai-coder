@@ -1,0 +1,15 @@
+[Unit]
+Description=Local AI Voice Transcriber (faster-whisper base.en int8, auto-idle-unload)
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/share/local-voice/venv/bin/python %h/.local/share/local-voice/server.py
+Environment=LOCAL_VOICE_MODEL=base.en
+Environment=LOCAL_VOICE_THREADS=4
+Environment=LOCAL_VOICE_IDLE_SEC=600
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,6 @@
+[Unit]
+Description=Stop the AI Coder Work space when idle
+
+[Service]
+Type=oneshot
+ExecStart=%h/.t3/aicoder-users/work-idle.sh
