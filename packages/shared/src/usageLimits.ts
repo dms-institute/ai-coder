@@ -399,10 +399,18 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
         // A resolved account already has an identity; its public key must stay distinct from others'.
         const hub = resolved ? `${environmentId}:${source.id}` : hubIdentity(environmentId, source);
         const key = `${hub}:${account.id}${account.workspaceId ? `:${account.workspaceId}` : ""}`;
+        // The local subscriptions source reports this server's own accounts by provider instance id;
+        // label those bars with the account's name from provider settings.
+        const localName =
+          source.id === "local-subscriptions"
+            ? (presentation.serverConfig?.providers ?? [])
+                .find((provider) => provider.instanceId === account.id)
+                ?.displayName?.trim() || null
+            : null;
         merge(resolved ?? key, {
           key,
           driver: account.driver,
-          displayName: account.email ? null : hubAccountName(account),
+          displayName: localName ?? (account.email ? null : hubAccountName(account)),
           email: account.email,
           plan: account.plan,
           accentColor: undefined,

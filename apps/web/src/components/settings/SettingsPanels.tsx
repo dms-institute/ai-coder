@@ -1936,7 +1936,7 @@ export function ThreadsSettingsPanel() {
         <SettingsRow
           serverScoped
           {...searchableSetting("auto-resume-limited-threads")}
-          description="Automatically resume threads when their usage limits reset. You can cancel auto-resume in each thread."
+          description="Resume chats with auto-continue enabled when their usage limits reset. You can cancel a scheduled resume in each chat."
           settingKeys={["autoResumeLimitedThreads"]}
           control={
             <ScopedSwitch
@@ -1949,26 +1949,11 @@ export function ThreadsSettingsPanel() {
             />
           }
         />
-        <SettingsRow
-          serverScoped
-          {...searchableSetting("switch-limited-thread-accounts")}
-          description="Try other accounts first, keeping the model and reasoning level. Then try another provider, using its default model if needed and preserving supported reasoning settings."
-          settingKeys={["switchLimitedThreadAccounts"]}
-          control={
-            <ScopedSwitch
-              settingKeys={["switchLimitedThreadAccounts"]}
-              checked={settings.switchLimitedThreadAccounts}
-              onCheckedChange={(checked) =>
-                updateSettings({ switchLimitedThreadAccounts: Boolean(checked) })
-              }
-              aria-label="Switch accounts and providers on usage limits"
-            />
-          }
-        />
+        {/* Switching accounts is turned on per chat (right-click → Enable auto-continue), not here. */}
         <SettingsRow
           serverScoped
           {...searchableSetting("usage-limit-fallback-order")}
-          description="When a chat runs out of usage, move it to the next provider and model in this list after the one it was using. A model on the same account counts too. Setting an order turns switching on, even with the switch above off."
+          description="When a chat runs out of usage, move it to the next provider and model in this list after the one it was using. A model on the same account counts too. This order only applies to chats with auto-continue enabled. Right-click a chat in the sidebar to enable it."
           settingKeys={["usageLimitFallbackOrder"]}
         >
           <UsageLimitFallbackOrderEditor

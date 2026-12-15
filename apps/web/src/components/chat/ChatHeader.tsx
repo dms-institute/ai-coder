@@ -259,7 +259,8 @@ export const ChatHeader = memo(function ChatHeader({
         ariaLabel="Thread breadcrumb"
         className="flex-1 overflow-clip [overflow-clip-margin:2px]"
       >
-        {activeProject ? (
+        {/* Projectless chats show no "No project /" breadcrumb. */}
+        {activeProject && !activeProject.isScratch ? (
           <>
             <WorkspaceBreadcrumbItem className="shrink">
               <Tooltip>

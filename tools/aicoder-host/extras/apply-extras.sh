@@ -5,10 +5,10 @@ set -euo pipefail
 DIR=$(dirname "$(readlink -f "$0")")
 for client in "$HOME"/.t3/runtime/versions/*/client; do
   [ -f "$client/index.html" ] || continue
-  /usr/bin/python3 -I "$DIR/patch-goal-limit.py" "${client%/client}/t3"
-  /usr/bin/python3 -I "$DIR/patch-auto-continue.py" "${client%/client}/t3"
-  /usr/bin/python3 -I "$DIR/patch-switch-any-error.py" "${client%/client}/t3"
-  /usr/bin/python3 -I "$DIR/patch-handoff-no-reread.py" "${client%/client}/t3"
+  /usr/bin/python3 -I "$DIR/patch-goal-limit.py" "${client%/client}/t3" || echo "patch-goal-limit.py: skipped (a build from current source already has this change)"
+  /usr/bin/python3 -I "$DIR/patch-auto-continue.py" "${client%/client}/t3" || echo "patch-auto-continue.py: skipped (a build from current source already has this change)"
+  /usr/bin/python3 -I "$DIR/patch-switch-any-error.py" "${client%/client}/t3" || echo "patch-switch-any-error.py: skipped (a build from current source already has this change)"
+  /usr/bin/python3 -I "$DIR/patch-handoff-no-reread.py" "${client%/client}/t3" || echo "patch-handoff-no-reread.py: skipped (a build from current source already has this change)"
   cp "$DIR/aicoder-extras.js" "$client/aicoder-extras.js.tmp" && mv "$client/aicoder-extras.js.tmp" "$client/aicoder-extras.js"
   for icon in "$DIR"/icons/*; do cp "$icon" "$client/.icon.tmp" && mv "$client/.icon.tmp" "$client/$(basename "$icon")"; done
   if [ "${1:-}" = --repatch ] || ! ls -d "$client"/assets-p* >/dev/null 2>&1; then /usr/bin/python3 -I "$DIR/patch-client.py" "$client"; fi

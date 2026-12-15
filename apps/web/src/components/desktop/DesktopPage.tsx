@@ -246,11 +246,15 @@ function DesktopViewer({
           const message = JSON.parse(String(event.data)) as {
             type?: string;
             canOperate?: boolean;
-            screen?: { width: number; height: number };
+            screen?: { width: number; height: number; viewOnly?: boolean };
             error?: { message?: string };
           };
           if (message.type === "hello") setStatus({ kind: "live", canOperate: message.canOperate === true });
-          else if (message.type === "info" && message.screen) setScreen(message.screen);
+          else if (message.type === "info" && message.screen) {
+            setScreen(message.screen);
+            // A capture that can't take input (Hyprland screen capture) is shown as view only.
+            if (message.screen.viewOnly === true) setStatus({ kind: "live", canOperate: false });
+          }
           else if (message.type === "error")
             setStatus({ kind: "unavailable", message: message.error?.message ?? "Remote desktop failed." });
         } catch {

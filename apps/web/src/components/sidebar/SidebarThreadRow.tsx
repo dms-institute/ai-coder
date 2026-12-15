@@ -985,8 +985,8 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       !props.isActive &&
       "[&:not(:hover):not(:focus-within)_*]:text-secondary-label",
     props.isActive
-      ? // Private fork: a primary outline, tint and accent bar mark the open chat in every theme.
-        "bg-sidebar-row-active bg-[linear-gradient(color-mix(in_srgb,var(--primary)_14%,transparent),color-mix(in_srgb,var(--primary)_14%,transparent))] font-medium text-sidebar-foreground ring-2 ring-primary/70 ring-inset before:absolute before:inset-y-1 before:left-0 before:w-1 before:rounded-full before:bg-primary before:content-['']"
+      ? // Private fork: a primary outline and tint mark the open chat; no accent bar, so chat colors show.
+        "bg-sidebar-row-active bg-[linear-gradient(color-mix(in_srgb,var(--primary)_14%,transparent),color-mix(in_srgb,var(--primary)_14%,transparent))] font-medium text-sidebar-foreground ring-2 ring-primary/70 ring-inset"
       : isSelected || props.sweepAction !== null
         ? "bg-sidebar-row-selected text-sidebar-foreground ring-1 ring-inset ring-primary/35"
         : hasUnsentDraft

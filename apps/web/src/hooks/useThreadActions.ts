@@ -781,6 +781,33 @@ export function useThreadActions() {
     return AsyncResult.success(undefined);
   };
 
+  /** Add or remove one tag on a chat (AI Coder: "Auto-continue", "Temporary"). */
+  const setThreadTag = (target: ScopedThreadRef, tag: string, tagged: boolean) =>
+    setThreadTagMutation({
+      environmentId: target.environmentId,
+      input: { threadId: target.threadId, tag, tagged },
+    });
+
+  /** Turn auto-continue on or off for a chat, and tell the add-on so its status updates. */
+  const setThreadAutoContinue = async (target: ScopedThreadRef, tagged: boolean) => {
+    const result = await setThreadTag(target, "Auto-continue", tagged);
+    if (result._tag === "Success" && typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("aic:auto-continue-changed", {
+          detail: { threadId: target.threadId, tagged },
+        }),
+      );
+    }
+    return result;
+  };
+
+  // The AI Coder add-on (aicoder-extras.js) uses these for temporary chats and auto-continue.
+  if (typeof window !== "undefined") {
+    const globals = window as unknown as Record<string, unknown>;
+    globals.aicSetTag = setThreadTag;
+    globals.aicSetAutoContinue = setThreadAutoContinue;
+  }
+
   /** Require FEL replies in a thread, using the server's FEL world model, or stop requiring them. */
   const setThreadFelReplies = async (target: ScopedThreadRef, required: boolean) => {
     const settings = appAtomRegistry
@@ -1086,6 +1113,8 @@ export function useThreadActions() {
     markThreadUnread,
     setThreadAutoSettle,
     setThreadChatGroup,
+    setThreadTag,
+    setThreadAutoContinue,
     setThreadFelReplies,
     turnThreadIntoProject: (target: ScopedThreadRef) =>
       createProjectFromThread({

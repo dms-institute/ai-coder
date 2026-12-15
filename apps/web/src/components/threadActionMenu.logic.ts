@@ -1,6 +1,8 @@
 import type { ContextMenuItem } from "@t3tools/contracts";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
 
+import { type ChatColorMenuId, chatColorMenu } from "./sidebar/chatAppearance";
+
 export type ThreadActionMenuId =
   | "find"
   | "new-thread-on-branch"
@@ -24,6 +26,9 @@ export type ThreadActionMenuId =
   | "chat-group:new"
   | "chat-group:none"
   | `chat-group:name:${string}`
+  | ChatColorMenuId
+  | "aic-auto-continue"
+  | "aic-save-temporary"
   | "rename"
   | "regenerate-title"
   | "mark-unread"
@@ -109,6 +114,12 @@ export interface ThreadActionMenuState {
     readonly current: string | null;
     readonly names: ReadonlyArray<string>;
   };
+  /** AI Coder: the sidebar row key; shows the chat color, auto-continue and save actions. */
+  readonly appearanceKey?: string;
+  /** The chat has the Auto-continue tag. */
+  readonly autoContinue?: boolean;
+  /** The chat has the Temporary tag (deleted when you leave it unless saved). */
+  readonly temporary?: boolean;
 }
 
 /** Local navigation, read markers, and copying remain available to read-only clients. */
@@ -204,6 +215,19 @@ export function buildThreadActionMenuItems(
             ],
           },
         ]
+      : []),
+    ...(state.appearanceKey ? chatColorMenu(state.appearanceKey) : []),
+    ...(state.canOperate && state.appearanceKey
+      ? [
+          {
+            id: "aic-auto-continue" as const,
+            label: state.autoContinue ? "Disable auto-continue" : "Enable auto-continue",
+            icon: "repeat",
+          },
+        ]
+      : []),
+    ...(state.canOperate && state.appearanceKey && state.temporary
+      ? [{ id: "aic-save-temporary" as const, label: "Save as normal chat", icon: "circle-check" }]
       : []),
     { id: "rename", label: "Rename thread", icon: "pencil", separatorBefore: true },
     ...(state.supports.titleRegeneration

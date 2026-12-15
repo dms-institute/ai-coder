@@ -207,6 +207,12 @@ PATCHES = [
 
 def patch_client(client: Path) -> None:
     source = client / "assets"
+    # Builds from DMSI/ai-coder main already contain these changes in source; patching them again
+    # could hit an unrelated minified name, so leave such builds alone.
+    if any("aic-save-temporary" in p.read_text(encoding="utf-8", errors="ignore")
+           for p in source.glob("*.js")):
+        print(f"{client}: build already includes the AI Coder web changes; not patching")
+        return
     index = client / "index.html"
     html = index.read_text()
     existing = sorted(p.name for p in client.glob("assets-p*") if p.is_dir())

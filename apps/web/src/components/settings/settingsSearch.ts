@@ -462,12 +462,6 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: ["usage quota rate limit reset recover continue"],
   },
   {
-    id: "switch-limited-thread-accounts",
-    title: "Switch accounts and providers on usage limits",
-    to: "/settings/threads",
-    searchTerms: ["usage quota rate limit account fallback failover another login continue"],
-  },
-  {
     id: "usage-limit-fallback-order",
     title: "Usage limit fallback order",
     to: "/settings/threads",

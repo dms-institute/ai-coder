@@ -209,7 +209,6 @@ import {
   sidebarThreadKeyAtY,
   sortInboxThreadsByReturn,
   sortPinnedThreadsForSidebar,
-  sortThreadsForSidebar,
   sortWorkingThreadsBySend,
   useSnoozeWakeClock,
   threadShortcutContext,
@@ -273,6 +272,11 @@ import {
   type SidebarSweepAction,
 } from "./sidebar/SidebarThreadRow";
 import { SidebarDraftBlock } from "./sidebar/SidebarDraftBlock";
+import {
+  CHAT_COLOR_ACTION_PREFIX,
+  initChatAppearance,
+  setChatColor,
+} from "./sidebar/chatAppearance";
 import {
   SidebarProjectFolderHeader,
   sidebarFolderRowId,
@@ -659,7 +663,6 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     serverConfigs,
     optimisticDrop,
     workingShelfEnabled,
-    sortActiveBySend,
   } = input;
   const preciseNow = new Date().toISOString();
   const visible = filterSidebarV2VisibleThreads(threads, scopedProjectKeys, delegatedUnderParent);
@@ -717,11 +720,8 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
   }
   // Availability gates dragging only; sorting must stay consistent across clients.
   const sortedPinned = sortPinnedThreadsForSidebar(pinned);
-  const sortedActive = sortActiveBySend
-    ? sortWorkingThreadsBySend(active)
-    : workingShelfEnabled
-      ? sortInboxThreadsByReturn(active, inboxObservation.returnedAt)
-      : sortThreadsForSidebar(active);
+  // AI Coder orders active chats by the last message you sent, in every sidebar mode.
+  const sortedActive = sortWorkingThreadsBySend(active);
   return {
     pinnedThreads:
       optimisticDrop?.section !== "pinned" || optimisticDrop.order === null
@@ -967,6 +967,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     confirmAndUnpinThread,
     setThreadAutoSettle,
     setThreadChatGroup,
+    setThreadTag,
+    setThreadAutoContinue,
     setThreadFelReplies,
     turnThreadIntoProject,
     reorderPinnedThread,
@@ -1692,6 +1694,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   };
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this sidebar's settle handler in the module-level settleAndAdvance registry
   useEffect(() => registerSettleAndAdvance(attemptSettle), [attemptSettle]);
+  // AI Coder: paint saved chat colors and the chat group header style.
+  useEffect(() => initChatAppearance(), []);
   const settleThreads = (threadKeys: readonly string[]) => {
     const coSettlingKeys = new Set(threadKeys);
     for (const threadKey of threadKeys) {
@@ -2754,6 +2758,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 canShareWithGuestAtom(threadRef.environmentId),
               ),
               canTurnIntoProject: canTurnThreadIntoProject(threadRef),
+              appearanceKey: threadKey,
+              autoContinue: (thread.source.tags ?? []).includes("Auto-continue"),
+              temporary: (thread.source.tags ?? []).includes("Temporary"),
               ...(chatGroupsMenuEnabled
                 ? {
                     chatGroups: {
@@ -2777,6 +2784,33 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         );
         if (clicked._tag === "Failure" || clicked.value === null) return;
         if (threadActionRequiresOperate(clicked.value) && !checkThreadOperations([thread])) return;
+        if (clicked.value.startsWith(CHAT_COLOR_ACTION_PREFIX)) {
+          setChatColor(threadKey, clicked.value.slice(CHAT_COLOR_ACTION_PREFIX.length));
+          return;
+        }
+        if (clicked.value === "aic-auto-continue" || clicked.value === "aic-save-temporary") {
+          const result =
+            clicked.value === "aic-auto-continue"
+              ? await setThreadAutoContinue(
+                  threadRef,
+                  !(thread.source.tags ?? []).includes("Auto-continue"),
+                )
+              : await setThreadTag(threadRef, "Temporary", false);
+          if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+            const error = squashAtomCommandFailure(result);
+            toastManager.add(
+              stackedThreadToast({
+                type: "error",
+                title:
+                  clicked.value === "aic-auto-continue"
+                    ? "Failed to update auto-continue"
+                    : "Failed to save the chat",
+                description: error instanceof Error ? error.message : "An error occurred.",
+              }),
+            );
+          }
+          return;
+        }
         if (clicked.value.startsWith("chat-group:")) {
           const group =
             clicked.value === "chat-group:none"
