@@ -28,6 +28,7 @@ import email.utils
 import html
 import imaplib
 import json
+import mimetypes
 import os
 import re
 import shutil
@@ -273,7 +274,12 @@ def t_create_draft(args):
         msg["In-Reply-To"] = args["in_reply_to"]
         msg["References"] = args["in_reply_to"]
     msg.set_content(args.get("body", ""))
-    drafts = special_folder(m, "\\Drafts", "[Gmail]/Drafts" if is_gmail(name) else "Draft")
+    for path in args.get("attachments") or []:
+        p = Path(path).expanduser()
+        ctype = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
+        maintype, subtype = ctype.split("/", 1)
+        msg.add_attachment(p.read_bytes(), maintype=maintype, subtype=subtype, filename=p.name)
+    drafts =special_folder(m, "\\Drafts", "[Gmail]/Drafts" if is_gmail(name) else "Draft")
     typ, data = m.append(quote_mailbox(drafts), "(\\Draft)", imaplib.Time2Internaldate(time.time()),
                          msg.as_bytes())
     if typ != "OK":
@@ -299,7 +305,8 @@ TOOLS = {
          "folder": {"type": "string"}, "dest_dir": {"type": "string"}}, ["account", "uid", "filename"]),
     "mail_create_draft": (t_create_draft, "Save a draft in the mailbox's Drafts folder. Never sends; the user reviews and sends it.",
         {"account": ACCT, "to": {"type": "string"}, "subject": {"type": "string"}, "body": {"type": "string"},
-         "cc": {"type": "string"}, "in_reply_to": {"type": "string", "description": "Message-ID being answered"}},
+         "cc": {"type": "string"}, "in_reply_to": {"type": "string", "description": "Message-ID being answered"},
+         "attachments": {"type": "array", "items": {"type": "string"}, "description": "Local file paths to attach"}},
         ["account", "to", "body"]),
 }
 
