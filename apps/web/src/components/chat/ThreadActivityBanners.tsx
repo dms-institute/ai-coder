@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { Fragment } from "react";
 import { tickTextContent } from "~/lib/tickTextContent";
+import { BackgroundCommandProgress } from "./BackgroundCommandProgress";
 import { BackgroundWorkDetails } from "./BackgroundWorkDetails";
 import { Button, InlineButton } from "../ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
@@ -190,11 +191,13 @@ export function backgroundWorkNowItem(input: {
   const presentation = presentPendingBackgroundWork(input.tasks);
   if (presentation === null) return null;
   const rows = presentation.items.map((task) => {
-    const itemKey =
-      input.tasks.find((pending) => pending.taskId === task.taskId)?.nativeItemId ?? task.taskId;
+    const pending = input.tasks.find((entry) => entry.taskId === task.taskId);
+    const itemKey = pending?.nativeItemId ?? task.taskId;
     // Same key derivePendingBackgroundWork gives turn-item tasks; subagent items carry progress.
     const item = input.turnItems.findLast(
-      (candidate) => (candidate.nativeItemRef?.nativeId || candidate.id) === itemKey,
+      (candidate) => pending?.itemId
+        ? candidate.id === pending.itemId
+        : (candidate.nativeItemRef?.nativeId || candidate.id) === itemKey,
     );
     const subagent = item?.type === "subagent" ? item : undefined;
     return {
@@ -209,6 +212,14 @@ export function backgroundWorkNowItem(input: {
         ) : (
           task.label
         ),
+      progress: task.kind === "command" ? (
+        <BackgroundCommandProgress
+          environmentId={input.environmentId}
+          threadId={pending?.sourceThreadId ?? item?.threadId ?? input.threadId}
+          itemId={pending?.itemId ?? (item?.type === "command_execution" ? item.id : undefined)}
+          command={pending?.command ?? (item?.type === "command_execution" ? item.input : "")}
+        />
+      ) : null,
       activity: subagent?.progress?.replace(/\s+/gu, " ").trim() || null,
       startedAtMs: item?.startedAt ? DateTime.toEpochMillis(item.startedAt) : null,
       updatedAtMs: subagent ? DateTime.toEpochMillis(subagent.updatedAt) : 0,
@@ -232,8 +243,8 @@ export function backgroundWorkNowItem(input: {
         presentation.title
       ),
     description: only ? (
-      only.activity
-    ) : newest ? (
+      only.progress ?? only.activity
+    ) : newest && !rows.some((row) => row.progress) ? (
       <>
         {newest.label}: {newest.activity}
       </>
@@ -241,7 +252,7 @@ export function backgroundWorkNowItem(input: {
       rows.map((row, index) => (
         <Fragment key={row.task.taskId}>
           {index > 0 ? ", " : null}
-          {row.label}
+          {row.label}{row.progress}
         </Fragment>
       ))
     ),
