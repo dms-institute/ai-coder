@@ -23,7 +23,7 @@ Use a staging URL and disposable test data for flows that need to save or change
 Install [Vite+](docs/operations/development.md#first-checkout). It uses the Node version pinned in `package.json` (26.13.1).
 
 ```sh
-git clone https://github.com/dmsinstitute/ai-coder.git
+git clone https://github.com/dms-institute/ai-coder.git
 cd ai-coder
 vp i
 vp run --filter t3 build
