@@ -47,11 +47,10 @@ if manifest.is_file():
     tmp.replace(manifest)
 
 tag = f'<script src="/aicoder-extras.js?v={sys.argv[2]}" defer></script>'
-pattern = r'<script src="/aicoder-extras\.js(?:\?v=[0-9a-f]+)?"(?: data-build="[0-9a-f]{16}")? defer></script>'
-if re.search(pattern, html):
-    updated = re.sub(pattern, tag, html)
-else:
-    updated = html.replace("</head>", f"    {tag}\n  </head>", 1)
+# Drop every earlier tag, whatever its version: a leftover one runs first with an old build stamp,
+# and the "AI Coder was updated" notice then comes back after every reload.
+html = re.sub(r'[ \t]*<script\b[^>]*\bsrc="/aicoder-extras\.js[^"]*"[^>]*></script>\n?', "", html)
+updated = html.replace("</head>", f"    {tag}\n  </head>", 1)
 # Hash the normalized HTML so the embedded stamp does not change the hash on restart.
 build = hashlib.sha256(updated.encode()).hexdigest()[:16]
 updated = updated.replace(tag, tag.replace(" defer>", f' data-build="{build}" defer>'), 1)

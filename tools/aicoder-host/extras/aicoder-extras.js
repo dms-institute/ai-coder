@@ -888,6 +888,9 @@
   };
   const currentUrl = new URL(location.href);
   if (currentUrl.searchParams.has("aicoder-update")) {
+    // Just reloaded for an update: whatever is installed now counts as loaded (see checkBuild), so
+    // one click covers everything up to that click and the notice can't come straight back.
+    loadedBuild = null;
     currentUrl.searchParams.delete("aicoder-update");
     history.replaceState(history.state, "", currentUrl.href);
   }
