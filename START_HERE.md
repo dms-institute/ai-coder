@@ -36,4 +36,4 @@ For development: `npm run dev` (or `vp run dev`). Checks: `vp run typecheck`, `v
 
 ## Who to ask
 
-David (DMSI). Open an issue on DMSI Git for questions, or mention it in your pull request.
+David (DMSI). Ask in your pull request, or email contact@dmsinstitute.org.
